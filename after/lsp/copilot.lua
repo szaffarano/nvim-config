@@ -2,7 +2,7 @@ return {
   cmd = {
     'mise',
     'exec',
-    'node@lts',
+    'node@24',
     '--',
     'copilot-language-server',
     '--stdio',
