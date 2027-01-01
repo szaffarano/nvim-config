@@ -7,11 +7,15 @@ vim.pack.add {
 local cmp = require 'blink.cmp'
 cmp.build():pwait()
 
-local default_sources = { 'lsp', 'copilot', 'path', 'snippets', 'buffer', 'cmdline', 'omni' }
+local default_sources = { 'lsp', 'copilot', 'path', 'snippets', 'buffer', 'cmdline' }
 
 ---@module 'blink.cmp'
 ---@type blink.cmp.Config
+local sensitive = require 'config.sensitive'
 cmp.setup {
+  enabled = function()
+    return not sensitive.is_sensitive()
+  end,
   keymap = {
     preset = 'default',
     ['<Tab>'] = { 'snippet_forward', 'fallback' },
@@ -28,7 +32,8 @@ cmp.setup {
   appearance = { nerd_font_variant = 'mono' },
 
   completion = {
-    ghost_text = { enabled = true },
+    list = { selection = { preselect = false, auto_insert = false } },
+    ghost_text = { enabled = false },
     documentation = { auto_show = true },
     menu = {
       draw = {
@@ -45,6 +50,22 @@ cmp.setup {
       org = vim.list_extend(vim.deepcopy(default_sources), { 'orgmode' }),
     },
     providers = {
+      buffer = {
+        opts = {
+          get_bufnrs = function()
+            return vim
+              .iter(vim.api.nvim_list_wins())
+              :map(vim.api.nvim_win_get_buf)
+              :filter(function(buf)
+                return vim.bo[buf].buftype ~= 'nofile' and not sensitive.is_sensitive(buf)
+              end)
+              :totable()
+          end,
+          get_search_bufnrs = function()
+            return sensitive.is_sensitive() and {} or { vim.api.nvim_get_current_buf() }
+          end,
+        },
+      },
       copilot = {
         name = 'Copilot',
         module = 'blink-copilot',

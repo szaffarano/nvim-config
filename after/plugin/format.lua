@@ -25,7 +25,11 @@ conform.setup {
     zsh = { 'shfmt' },
   },
   format_on_save = function(bufnr)
-    if vim.g.disable_autoformat or vim.b[bufnr].disable_autoformat then
+    if
+      require('config.sensitive').is_sensitive(bufnr)
+      or vim.g.disable_autoformat
+      or vim.b[bufnr].disable_autoformat
+    then
       return
     end
     return { timeout_ms = 500, lsp_fallback = true }
@@ -37,7 +41,7 @@ conform.setup {
   },
 }
 
-vim.o.formatexpr = 'v:lua.require"conform".formatexpr()'
+vim.o.formatexpr = 'v:lua.require"config.sensitive".is_sensitive() ? 0 : v:lua.require"conform".formatexpr()'
 
 vim.api.nvim_create_user_command('FormatDisable', function(args)
   if args.bang then
@@ -53,5 +57,8 @@ vim.api.nvim_create_user_command('FormatEnable', function()
 end, { desc = 'Enable format on save' })
 
 vim.keymap.set({ 'n', 'v' }, '<C-M-l>', function()
+  if require('config.sensitive').is_sensitive() then
+    return
+  end
   conform.format { async = true, lsp_fallback = true }
 end, { desc = 'Format buffer' })
