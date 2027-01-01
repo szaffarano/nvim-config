@@ -6,5 +6,6 @@ vim.opt_local.foldlevel = 99
 
 vim.bo.textwidth = 110
 
-vim.wo[0][0].foldmethod = 'expr'
-vim.wo[0][0].foldexpr = 'v:lua.vim.treesitter.foldexpr()'
+vim.keymap.set('n', '<leader>oI', function()
+  Org:indent_mode()
+end, { buffer = true, desc = 'Toggle Org indentation' })

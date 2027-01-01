@@ -6,6 +6,9 @@ require('gitsigns').setup {
   current_line_blame = true,
   update_debounce = 1000,
   on_attach = function(bufnr)
+    if require('config.sensitive').is_sensitive(bufnr) then
+      return false
+    end
     local gitsigns = require 'gitsigns'
 
     local function map(mode, l, r, opts)

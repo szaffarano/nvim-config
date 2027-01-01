@@ -69,6 +69,55 @@ statusline.setup { use_icons = true }
 
 local keymap = vim.keymap
 local ep = extra.pickers
+local sensitive = require 'config.sensitive'
+
+keymap.set('n', '<leader>sk', ep.keymaps, { desc = 'Find keymaps' })
+keymap.set('n', '<leader>s.', ep.oldfiles, { desc = 'Find recent files' })
+keymap.set('n', '<leader>sR', pick.builtin.resume, { desc = 'Resume last picker' })
+keymap.set('n', '<leader>fd', function()
+  pick.builtin.cli(
+    { command = { 'git', 'ls-files' } },
+    { source = { name = 'Dotfiles', cwd = vim.fn.expand '~/.dotfiles' } }
+  )
+end, { desc = 'Find tracked dotfiles' })
+
+local function can_search()
+  if not sensitive.is_sensitive() then
+    return true
+  end
+  vim.notify('Search disabled for sensitive buffers', vim.log.levels.WARN)
+  return false
+end
+
+keymap.set('n', '<leader>sw', function()
+  if not can_search() then
+    return
+  end
+  local word = vim.fn.expand '<cword>'
+  if word ~= '' then
+    pick.builtin.grep { pattern = word, method = 'plain' }
+  end
+end, { desc = 'Search current word' })
+keymap.set('n', '<leader>/', function()
+  if can_search() then
+    ep.buf_lines { scope = 'current' }
+  end
+end, { desc = 'Find lines in current buffer' })
+
+-- Filter before reading lines so protected text never enters the picker history.
+keymap.set('n', '<leader>s/', function()
+  local items = {}
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    local bo = vim.bo[buf]
+    if bo.buflisted and bo.buftype == '' and vim.api.nvim_buf_is_loaded(buf) and not sensitive.is_sensitive(buf) then
+      local name = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(buf), ':~:.')
+      for lnum, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
+        table.insert(items, { bufnr = buf, lnum = lnum, text = ('%s:%d: %s'):format(name, lnum, line) })
+      end
+    end
+  end
+  pick.start { source = { name = 'Open buffer lines', items = items } }
+end, { desc = 'Find lines in open buffers' })
 
 keymap.set('n', '<leader>sf', '<cmd>Pick files<cr>', { desc = 'Find files' })
 keymap.set('n', '<leader>sg', '<cmd>Pick grep_live<cr>', { desc = 'Live grep' })

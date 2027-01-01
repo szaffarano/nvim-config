@@ -1,9 +1,13 @@
 ---@type table<string, { indent?: boolean, aliases?: string[] }>
 local languages = {
+  asm = {},
   c = { indent = true },
   cpp = { indent = true },
   dockerfile = {},
-  fish = { aliases = { 'sh', 'zsh' } },
+  bash = { aliases = { 'sh' } },
+  fish = {},
+  zsh = {},
+  gitcommit = {},
   go = {},
   ini = {},
   java = {},
@@ -22,11 +26,13 @@ local languages = {
   toml = { indent = true },
   typescript = {},
   yaml = {},
+  zig = {},
 }
 
 -- filetypes we deliberately have no parser for; don't warn about them
 ---@type table<string, boolean>
 local ignored_languages = {
+  env = true,
   oil = true,
   orgagenda = true,
   qf = true,
@@ -35,7 +41,10 @@ local ignored_languages = {
 
 local group = vim.api.nvim_create_augroup('my.treesitter', { clear = true })
 
-vim.pack.add { 'https://github.com/nvim-treesitter/nvim-treesitter' }
+vim.pack.add {
+  'https://github.com/nvim-treesitter/nvim-treesitter',
+  { src = 'https://github.com/nvim-treesitter/nvim-treesitter-textobjects', version = 'main' },
+}
 
 require('nvim-treesitter').install 'stable'
 -- just in case I want to add a non-stable language
@@ -49,7 +58,7 @@ end
 
 vim.api.nvim_create_autocmd('FileType', {
   group = group,
-  desc = 'Treesitter: highlight + folds (+ indent where it wins)',
+  desc = 'Treesitter: highlight (+ indent where it wins)',
   callback = function(ev)
     local ok = pcall(vim.treesitter.start, ev.buf)
     if not ok then
@@ -60,9 +69,6 @@ vim.api.nvim_create_autocmd('FileType', {
       end
       return
     end
-
-    vim.wo[0][0].foldmethod = 'expr'
-    vim.wo[0][0].foldexpr = 'v:lua.vim.treesitter.foldexpr()'
 
     local lang = vim.treesitter.language.get_lang(vim.bo[ev.buf].filetype)
     if lang and languages[lang] and languages[lang].indent then
@@ -80,3 +86,27 @@ vim.api.nvim_create_autocmd('PackChanged', {
     end
   end,
 })
+
+local move = require 'nvim-treesitter-textobjects.move'
+local function motion(key, capture, group, suffix)
+  for prefix, direction in pairs { ['['] = 'previous', [']'] = 'next' } do
+    local jump = move['goto_' .. direction .. (suffix or '_start')]
+    vim.keymap.set({ 'n', 'x', 'o' }, prefix .. key, function()
+      jump(capture, group or 'textobjects')
+    end, {
+      desc = direction
+        .. ' '
+        .. (type(capture) == 'table' and 'loop' or capture)
+        .. (suffix == '_end' and ' end' or ''),
+    })
+  end
+end
+
+motion('f', '@function.outer')
+motion('c', '@class.outer')
+motion('o', { '@loop.inner', '@loop.outer' })
+motion('s', '@local.scope', 'locals')
+motion('z', '@fold', 'folds')
+motion('M', '@function.outer', 'textobjects', '_end')
+motion('C', '@class.outer', 'textobjects', '_end')
+motion('i', '@conditional.outer', 'textobjects', '')

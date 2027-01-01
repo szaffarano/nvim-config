@@ -1,3 +1,5 @@
+require('config.sensitive').setup()
+
 vim.loader.enable()
 
 vim.g.mapleader = ' '

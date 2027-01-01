@@ -19,16 +19,19 @@ local lint_group = vim.api.nvim_create_augroup('my.lint', { clear = true })
 
 vim.api.nvim_create_autocmd({ 'BufEnter', 'BufWritePost', 'InsertLeave' }, {
   group = lint_group,
-  callback = function()
+  callback = function(ev)
+    if require('config.sensitive').is_sensitive(ev.buf) then
+      return
+    end
     lint.try_lint()
   end,
 })
 
--- Skip linting for secret files
-vim.api.nvim_create_autocmd('BufEnter', {
-  group = lint_group,
-  pattern = { '.env', '.envrc' },
-  callback = function(event)
-    vim.diagnostic.enable(false, { bufnr = event.buf })
-  end,
-})
+vim.keymap.set({ 'n', 'x' }, '<F2>', function()
+  local filter = { bufnr = 0 }
+  vim.diagnostic.enable(not vim.diagnostic.is_enabled(filter), filter)
+end, { desc = 'Toggle diagnostics in this buffer' })
+
+vim.keymap.set({ 'n', 'x' }, '<S-F2>', function()
+  vim.diagnostic.enable(not vim.diagnostic.is_enabled())
+end, { desc = 'Toggle diagnostics in all buffers' })

@@ -8,10 +8,10 @@ vim.pack.add {
 }
 
 require('orgmode').setup {
-  org_agenda_files = {
+  org_agenda_files = vim.g.org_reduced_agenda and {
     org_base .. '/captures/*.org',
     org_base .. '/roam/**/*.org',
-  },
+  } or { org_base .. '/**/*.org' },
   org_startup_folded = 'showeverything',
   org_id_link_to_org_use_id = true,
   org_default_notes_file = org_base .. '/captures/refile.org',
@@ -23,10 +23,6 @@ require('orgmode').setup {
   win_split_mode = 'auto',
   ui = { input = { use_vim_ui = true } },
   mappings = {
-    global = {
-      org_agenda = '<leader>oa',
-      org_capture = '<leader>oc',
-    },
     org = {
       org_timestamp_up = '<A-k>',
       org_timestamp_down = '<A-j>',
@@ -123,3 +119,23 @@ vim.api.nvim_create_user_command('Agenda', function()
 end, {})
 
 vim.lsp.enable 'org'
+
+local pick = require 'mini.pick'
+local root = vim.fn.expand(org_base)
+local function search(name)
+  return { source = { name = name, cwd = root } }
+end
+
+local map = vim.keymap.set
+map('n', '<leader>off', function()
+  pick.builtin.files(nil, search 'Org files')
+end, { desc = 'Find Org files' })
+map('n', '<leader>ofh', function()
+  pick.builtin.grep({ pattern = '^\\*+ ', globs = { '*.org' } }, search 'Org headings')
+end, { desc = 'Find Org headings' })
+map('n', '<leader>ofp', function()
+  pick.builtin.cli({ command = { 'rg', '--files', '-g', '*.org' } }, search 'Org documents')
+end, { desc = 'Find Org documents' })
+map('n', '<leader>og', function()
+  pick.builtin.grep_live({ globs = { '*.org' } }, search 'Org grep')
+end, { desc = 'Grep Org files' })
