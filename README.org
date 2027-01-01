@@ -6,6 +6,7 @@
   Features:
 
   - Native package manager (=vim.pack=)
+  - Folding (nvim-ufo), Treesitter text objects, Markdown rendering (F3)
   - LSP (nvim-lspconfig)
   - Treesitter (nvim-treesitter)
   - Completion (blink.cmp) with Copilot (blink-copilot)
@@ -37,7 +38,7 @@
   - asm_lsp (=asm-lsp=)
   - bashls (=bash-language-server=)
   - clangd (=clangd=)
-  - copilot (=copilot-language-server=, run via =mise exec node@lts=)
+  - copilot (=copilot-language-server=, run via =mise exec node@24=)
   - dockerls (=docker-langserver=)
   - fish_lsp (=fish-lsp=)
   - gopls (=gopls=)
@@ -73,8 +74,37 @@
 
 ** Other runtime dependencies
 
-  - =mise= + Node LTS (Copilot language server)
+  - =mise= + Node 24 (Copilot language server)
   - =git= (vim.pack, gitsigns)
+  - =rg= (Org search and document picker)
   - C compiler (=gcc= / =clang=) + =tree-sitter= CLI (treesitter parser builds)
   - =xclip= / =wl-clipboard= (img-clip image paste)
   - A Nerd Font (diagnostic and status icons)
+
+* Local settings
+
+  Set these options in =init.lua= before loading =config.sensitive=.
+
+  - =vim.g.org_reduced_agenda = true= limits the recursive Org agenda to
+    =captures/*.org= and =roam/**/*.org= under =~/Documents/org.new=.
+  - =vim.g.extra_sensitive_patterns = { '/credentials%.json$' }= adds Lua
+    patterns matched against absolute filenames and resolved symlink targets.
+
+  LTeX stores English and Argentine Spanish dictionaries, ignored suggestions
+  and disabled rules in =~/.local/share/ltex=. EditorConfig and filetype
+  indentation take precedence over the default two spaces. There is no
+  automatic indentation-width guessing.
+
+* Sensitive files
+
+  The defaults cover =.env=, =.envrc=, their dotted variants, and temporary
+  pass, passage and gopass files. The configuration skips automatic LSP
+  startup (including Copilot), completion, linting, formatting and autosave
+  for these buffers. It disables persistent undo, swap and modelines and
+  wipes the buffer when hidden. Save explicitly before leaving the buffer.
+
+  After opening a sensitive file, automatic clipboard sharing, ShaDa writes
+  and backups stay disabled for the rest of the session. Autosave only writes
+  the triggering buffer. Explicit clipboard commands, in-memory registers,
+  project-wide searches and tools reading files directly are outside these
+  protections. Use a separate editor process for stronger isolation.
